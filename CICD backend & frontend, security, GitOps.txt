@@ -1,0 +1,46 @@
+---
+config:
+  layout: dagre
+  theme: neo-dark
+  look: neo
+---
+flowchart TD
+ subgraph VCS["GitHub"]
+        PR["Pull Request"]
+        MAIN["Main Branch"]
+  end
+ subgraph CI["GitHub Actions – CI"]
+        TEST_MVN["mvn verify (unit/integration)"]
+        SBOM["Generate SBOM (CycloneDX)"]
+        SCAN["Container/Dep Scan (Trivy/Grype)"]
+        IMG["Build Docker Image"]
+  end
+ subgraph REG["Image Registry"]
+        ECR[("ECR or GHCR")]
+  end
+ subgraph CD["Deployment"]
+        GITOPS["Argo CD (GitOps)"]
+        HELM["Helm/K8s Manifests"]
+        EKS[("EKS/ECS")]
+  end
+ subgraph FE["Frontend Pipeline"]
+        NPM["npm ci · test · build"]
+        S3UP["Upload to S3"]
+        CFINV["CloudFront Invalidation"]
+  end
+ subgraph OPS["Platform as Code"]
+        TFPLAN["Terraform Plan/Apply"]
+        SECRETS["AWS Secrets Manager/SSM"]
+  end
+    PR --> TEST_MVN
+    TEST_MVN --> SBOM
+    SBOM --> SCAN
+    SCAN --> IMG
+    IMG --> ECR
+    MAIN --> IMG & NPM & TFPLAN
+    ECR -- image tag --> GITOPS
+    GITOPS --> EKS
+    HELM --> EKS
+    NPM --> S3UP
+    S3UP --> CFINV
+    TFPLAN --> SECRETS

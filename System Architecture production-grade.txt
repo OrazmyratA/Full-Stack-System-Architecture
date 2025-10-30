@@ -1,0 +1,72 @@
+---
+config:
+  look: neo
+  theme: neo-dark
+---
+flowchart LR
+  subgraph C[Client & Edge]
+    ANG[Angular SPA]
+    CF[S3 + CloudFront]
+    WAF[WAF / Rate limiting]
+    GATE[API Gateway or ALB]
+  end
+  subgraph S[Services]
+    SVC["Spring Boot Service(s)"]
+    CFG[Spring Cloud Config / App Config]
+    AUTH[Keycloak / OAuth2 OIDC]
+    FF[Feature Flags Unleash/Flagsmith]
+  end
+  subgraph D[Data]
+    RDS[(PostgreSQL / RDS)]
+    REDIS[(Redis Cache)]
+    ES[(Elasticsearch / OpenSearch)]
+    FLY[Flyway DB migrations]
+    BKP[S3 Backups]
+  end
+  subgraph K[Async / Streaming]
+    MSK[(Kafka / MSK)]
+    CDC[Debezium CDC]
+    KCON[Kafka Connect]
+    IDX[Indexing Service]
+  end
+  subgraph O[Observability]
+    OTEL[OpenTelemetry SDK]
+    PROM[(Prometheus)]
+    GRAF[Grafana]
+    LOG[ELK / OpenSearch Dashboards]
+    TRC[Jaeger / Tempo]
+  end
+  subgraph P[Platform & Ops]
+    ECR[(ECR / GHCR)]
+    EKS[(EKS or ECS Fargate)]
+    SECRETS[AWS Secrets Manager / SSM]
+    TF[Terraform IaC]
+  end
+  ANG --> CF
+  CF -->|HTTPS| GATE
+  WAF --> GATE
+  GATE -->|REST| SVC
+  SVC --> AUTH
+  SVC --> CFG
+  SVC --> FF
+  SVC -->|READ/WRITE| RDS
+  SVC -->|CACHE| REDIS
+  SVC -.->|domain events| MSK
+  RDS -.->|CDC| CDC
+  CDC -.-> MSK
+  MSK --> IDX
+  IDX --> ES
+  MSK --> KCON
+  KCON --> ES
+  SVC -->|search| ES
+  FLY --> RDS
+  RDS --> BKP
+  SVC --> EKS
+  EKS --> SECRETS
+  SVC --> OTEL
+  OTEL --> PROM
+  OTEL --> LOG
+  OTEL --> TRC
+  PROM --> GRAF
+  ECR --> EKS
+  CF --> WAF
